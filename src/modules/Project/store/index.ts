@@ -1,95 +1,170 @@
 import { defineStore } from 'pinia'
 
-import { sleep } from '@/utils/request'
 import {
   createProject,
+  deleteProject,
   getProjectDetail,
   getProjectList,
-  updateTogglePublishStatus
+  updateProject
 } from '@/modules/Project/api'
 
-import {
-  projectDetail,
-  projectList
-} from '@/modules/Project/data'
+export type DataSourceStatus = 'running' | 'paused' | 'error'
+export type DataSourceType = 'video' | 'audio' | 'git' | 'plugin'
+export type VideoSourceKind = 'stream' | 'local' | 'rtmp' | 'rtsp' | 'webrtc'
+
+export interface DataSourceFlatFields {
+  sourceKind?: VideoSourceKind | null
+  mediaKind?: 'video' | 'audio' | null
+  platform?: string | null
+  streamUrl?: string | null
+  fileKey?: string | null
+  endpoint?: string | null
+  authType?: string | null
+  apiKey?: string | null
+  oauthToken?: string | null
+  username?: string | null
+  password?: string | null
+  token?: string | null
+  samplingIntervalSec?: number | null
+  repoUrl?: string | null
+  branch?: string | null
+  sshKey?: string | null
+  syncIntervalMin?: number | null
+  pluginType?: string | null
+  docUrl?: string | null
+}
+
+export interface DataSourceSummary extends DataSourceFlatFields {
+  id: string
+  name: string
+  type: DataSourceType | string
+  status: DataSourceStatus
+  isEnabled: boolean
+  dataPointCount?: number | null
+  dataSizeBytes?: number | null
+  lastErrorMessage?: string | null
+  latestUpdatedAt?: string | null
+}
+
+export interface DataSourceDetail extends DataSourceSummary {
+  dataPointCount: number
+  dataSizeBytes?: number | null
+  lastErrorMessage?: string | null
+  lastErrorAt?: string | null
+}
 
 export interface ProjectDetailProps {
-  corpName: string | null
-  createTime: string | null
-  id: string | null
-  isPublished: boolean
-  name: string | null
-  notes: string | null
+  id: string
+  name: string
+  corpName?: string | null
+  notes?: string | null
+  isPublished?: boolean
+  createTime?: string | null
 }
+
+export interface ProjectListItem {
+  id: string
+  name: string
+  description?: string | null
+  dataSourceCount: number
+  dataSources: DataSourceSummary[]
+  latestPreview?: string | null
+  latestUpdatedAt: string
+  createdAt: string
+}
+
+export interface ProjectDetail {
+  id: string
+  name: string
+  description?: string | null
+  createdAt: string
+  updatedAt: string
+  dataSources: DataSourceDetail[]
+}
+
+export interface ProjectListPayload {
+  items: ProjectListItem[]
+  total: number
+  page: number
+  pageSize: number
+}
+
 export interface IProjectModule {
-  demoList: any
-  projectList: any[]
-  projectDetail: ProjectDetailProps
+  projectList: ProjectListItem[]
+  projectTotal: number
+  projectPage: number
+  projectPageSize: number
+  projectDetail: ProjectDetail | null
+  isLoading: boolean
 }
 
 export const useProjectStore = defineStore('Project', {
   state: (): IProjectModule => {
     return {
-      demoList: {},
       projectList: [],
-      projectDetail: {
-        corpName: '',
-        createTime: '',
-        id: '',
-        isPublished: true,
-        name: '',
-        notes: ''
-      }
+      projectTotal: 0,
+      projectPage: 1,
+      projectPageSize: 12,
+      projectDetail: null,
+      isLoading: false
     }
   },
   getters: {
     // demoList: (state) => state.demoList
   },
   actions: {
-    async getSearchProjectByQuery (query) {
-      await sleep(2000)
-      const res = await getProjectList(query)
-      return this.filterResponse(res, null, () => {})
-    },
     async getProjectList(params = {}) {
-      await sleep(500)
-      // const res = await getProjectList(params)
-      const res = {
-        msg: 'ok',
-        error: 0,
-        data: {
-          projectList
-        }
-      }
-      return this.filterResponse(res, () => {
-        this.projectList = res.data.projectList
-      }, () => {})
-    },
-    async createProject (params) {
-      // const res = await createProject(params)
-      const res = {
-        msg: 'ok',
-        error: 0,
-        data: {}
-      }
-      await sleep(600)
-      return this.filterResponse(res, () => {
-        const date = new Date()
-        const [, id] = String(Math.random()).split('.')
-        this.projectList.push({
-          id,
-          name: params.name,
-          corpName: params.corpName,
-          notes: params.notes,
-          isPublished: false,
-          createTime: `${ date.getFullYear() }-${ date.getMonth() + 1 }-${ date.getDate() }`
+      this.isLoading = true
+      try {
+        const res = await getProjectList({
+          page: this.projectPage,
+          pageSize: this.projectPageSize,
+          ...params
         })
+        await this.filterResponse<ProjectListPayload>(res, () => {
+          this.projectList = res.data?.items || []
+          this.projectTotal = res.data?.total || 0
+          this.projectPage = res.data?.page || this.projectPage
+          this.projectPageSize = res.data?.pageSize || this.projectPageSize
+        })
+        return res
+      } finally {
+        this.isLoading = false
+      }
+    },
+    async getProjectDetail (projectId: string) {
+      const res = await getProjectDetail(projectId)
+      return this.filterResponse<ProjectDetail>(res, () => {
+        this.projectDetail = res.data || null
       })
     },
-    async updateTogglePublishStatus ({ commit }, params) {
-      const res = await updateTogglePublishStatus(params)
-      return this.filterResponse(res, null)
+    async createProject (params: { name: string
+      description?: string | null
+      dataSources?: Array<{
+        name: string
+        type: string
+        isEnabled?: boolean
+      } & DataSourceFlatFields> }) {
+      const res = await createProject(params)
+      await this.filterResponse(res)
+      return res
+    },
+    async updateProject (projectId: string, params: { name: string
+      description?: string | null
+      dataSources?: Array<{
+        id?: string
+        name: string
+        type: string
+        isEnabled?: boolean
+      } & DataSourceFlatFields> }) {
+      const res = await updateProject(projectId, params)
+      await this.filterResponse(res)
+      return res
+    },
+    async deleteProject (projectId: string) {
+      const res = await deleteProject(projectId)
+      await this.filterResponse(res)
+      return res
     }
   }
 })
-

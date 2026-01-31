@@ -28,35 +28,43 @@
 </template>
 
 <script lang="ts">
-import Cookie from 'js-cookie'
 import { useI18n } from 'vue-i18n'
 
-import { SwitchButton } from '@element-plus/icons-vue'
+import { Setting, SwitchButton } from '@element-plus/icons-vue'
+import { useUserAccountStore } from '@/modules/UserAccount/store'
 
 export default defineComponent({
   name: 'NavigationAvatar',
   components: {
-    SwitchButton
+    SwitchButton,
+    Setting
   },
   setup () {
     const router = useRouter()
     const route = useRoute()
     const localeInject = useI18n()
+    const userAccountStore = useUserAccountStore()
     const commandList = computed(() => [
       {
+        label: localeInject.t('account.settings'),
+        icon: Setting,
+        click: async () => {
+          await router.push(`/${ route.params.locale || userAccountStore.locale }/user/setting`)
+        }
+      },
+      {
         label: localeInject.t('login.signout'),
-        icon: 'switch-button',
-        click: () => {
-          Cookie.remove('token')
-          Cookie.remove('name')
-          window.location.reload()
+        icon: SwitchButton,
+        click: async () => {
+          await userAccountStore.logout()
+          router.push(`/${ route.params.locale || userAccountStore.locale }/user/login`)
         }
       }
     ])
 
-    const handleCommand = (cmdItem) => {
+    const handleCommand = async (cmdItem) => {
       console.log('cmdItem', cmdItem)
-      cmdItem?.click()
+      await cmdItem?.click()
     }
     return {
       commandList,

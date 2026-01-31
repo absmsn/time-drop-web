@@ -1,9 +1,11 @@
 import type { AxiosInstance } from 'axios'
 import axios from 'axios'
-import Cookie from 'js-cookie'
+import { ElMessage } from 'element-plus'
 
 import { camelizeKeys, decamelizeKeys } from '@/utils/camelCase'
 import { useOutsideRouter } from '@/store/hooks/useOutsideRouter'
+import { createLogger } from '@/utils/logger'
+import { getAccessToken } from '@/utils/auth'
 
 // redirect error
 function errorRedirect (url: string) {
@@ -18,6 +20,20 @@ export interface RespData<T> {
   msg?: string
   data?: T
   [key: string]: any
+}
+
+const logger = createLogger('http')
+let lastErrorMessageAt = 0
+
+function showErrorMessage(message: string) {
+  const now = Date.now()
+  if (now - lastErrorMessageAt < 800) return
+  lastErrorMessageAt = now
+  ElMessage({
+    type: 'error',
+    message,
+    showClose: true
+  })
 }
 
 // code Message
@@ -58,17 +74,19 @@ export const codeMessage: any = {
   504: 'Gateway Timeout.'
 }
 
+const isMswEnabled = import.meta.env.DEV && import.meta.env.VITE_ENABLE_MSW !== 'false'
+
 // Instance for axios
 const service: AxiosInstance = axios.create({
-  // API from the environment variable
-  baseURL: import.meta.env.VITE_BASE_API,
+  // Use same-origin base for MSW, otherwise use configured API host
+  baseURL: isMswEnabled ? '/api' : import.meta.env.VITE_BASE_API,
   timeout: 15000
 })
 
 // request拦截器
 service.interceptors.request.use(
   request => {
-    const token = Cookie.get('token')
+    const token = getAccessToken()
 
     // Conversion of hump nomenclature
     if (
@@ -83,14 +101,25 @@ service.interceptors.request.use(
      * 让每个请求携带自定义 token
      * 请根据实际情况自行修改
      */
-    if (request.url === '/login') {
+    const publicEndpoints = [
+      '/auth/login',
+      '/auth/register',
+      '/auth/verify-email',
+      '/auth/forgot-password',
+      '/auth/reset-password',
+      '/auth/refresh'
+    ]
+
+    if (request.url && publicEndpoints.includes(request.url)) {
       return request
     }
 
-    Object.defineProperty(request.headers, 'Authorization', {
-      enumerable: true,
-      value: token as string
-    })
+    if (token) {
+      if (!request.headers) {
+        request.headers = {}
+      }
+      request.headers.Authorization = `Bearer ${ token }`
+    }
 
     return request
   },
@@ -139,7 +168,7 @@ service.interceptors.response.use(
 
     return camelizeKeys(data)
   },
-  error => {
+  async error => {
     /**
      * 某些特定的接口 404 500 需要跳转
      * 在需要重定向的接口中传入 redirect字段  值为要跳转的路由
@@ -148,17 +177,26 @@ service.interceptors.response.use(
      *   所以需要前端返回一个前端构造好的数据结构 避免前端业务部分逻辑出错
      * 不重定向的接口则不需要传
      */
-    if (error.config.redirect) {
+    if (error.config?.redirect) {
       errorRedirect(error.config.redirect)
     }
+    logger.warn('request failed', {
+      extra: {
+        url: error.config?.url,
+        method: error.config?.method
+      }
+    })
     if (error.response) {
+      const msg = codeMessage[error.response.status] || error.response.data.message
+      showErrorMessage(msg)
       return {
         data: {},
         error: error.response.status,
-        msg: codeMessage[error.response.status] || error.response.data.message
+        msg
       }
     } else {
       // 某些特定的接口 failed 需要跳转
+      showErrorMessage('服务请求不可用，请重试或检查您的网络。')
       return {
         data: {},
         error: 5000,

@@ -22,28 +22,13 @@
         />
       </el-form-item>
       <el-form-item
-        prop="corpName"
-        :label="_t('project.corpName')"
-        :rules="getRequiredRules({
-          trigger: 'change',
-          message: _t('base.pleaseInput')
-        })"
+        prop="description"
+        :label="_t('project.description')"
       >
         <el-input
-          v-model="modelValue.corpName"
-          maxlength="30"
-          show-word-limit
-          :placeholder="_t('project.corpName')"
-        />
-      </el-form-item>
-      <el-form-item
-        prop="notes"
-        :label="_t('project.notes')"
-      >
-        <el-input
-          v-model="modelValue.notes"
+          v-model="modelValue.description"
           type="textarea"
-          :placeholder="_t('project.notes')"
+          :placeholder="_t('project.description')"
           maxlength="200"
           :autosize="{ minRows: 2 }"
           show-word-limit
@@ -66,8 +51,6 @@ export default defineComponent({
   },
   setup (props) {
     const { proxy } = useCurrentInstance()
-
-    console.log(props.modelValue)
 
     const refForm = ref()
 

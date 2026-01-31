@@ -177,6 +177,9 @@ export default defineConfig(({ mode }) => {
       globals: true,
       dir: '__tests__',
       environment: 'jsdom',
+      setupFiles: [
+        './__tests__/setup.ts'
+      ],
       alias: [
         {
           find: 'vue-i18n',

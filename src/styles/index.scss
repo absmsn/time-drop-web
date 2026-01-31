@@ -1,3 +1,4 @@
+@use "@/styles/tokens.scss";
 @use "@/styles/global-class.scss";
 @use "@/styles/theme.scss";
 @use "@/styles/element-status.scss";
@@ -5,12 +6,12 @@
 
 body {
   width: 100vw;
-  color: #495164;
+  color: var(--app-text);
   -moz-osx-font-smoothing: grayscale;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizelegibility;
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  background-color: #f5f7fa;
+  background-color: var(--app-bg);
 }
 
 html {
@@ -130,7 +131,7 @@ table {
 // https://stackoverflow.com/questions/43778196/input-background-removed-by-chrome-autofill
 
 input:-webkit-autofill {
-  -webkit-box-shadow: 0 0 0 1000px #fff inset;
-  -moz-box-shadow: 0 0 0 100px #fff inset;
-  box-shadow: 0 0 0 100px #fff inset;
+  -webkit-box-shadow: 0 0 0 1000px var(--app-surface) inset;
+  -moz-box-shadow: 0 0 0 100px var(--app-surface) inset;
+  box-shadow: 0 0 0 100px var(--app-surface) inset;
 }

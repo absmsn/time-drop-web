@@ -55,7 +55,6 @@ import UserAccountContainerLayout from '@/modules/UserAccount/components/Contain
 
 import Translations from '@/locales/Translations.vue'
 
-import Cookie from 'js-cookie'
 import { useUserAccountStore } from '@/modules/UserAccount/store'
 import { ElMessage } from 'element-plus'
 
@@ -77,8 +76,9 @@ export default defineComponent({
     const inputErrorEmail = ref('')
     const inputErrorPassword = ref('')
     const formData = reactive({
-      email: 'vite.admin@gmail.com',
-      password: '123456'
+      email: '',
+      password: '',
+      rememberMe: false
     })
 
     const localeInject = useI18n()
@@ -97,6 +97,17 @@ export default defineComponent({
             on: {
               click (refForm: any) {
                 onSubmit(refForm)
+              }
+            }
+          },
+          {
+            attrs: {
+              size: 'large'
+            },
+            text: localeInject.t('login.signup'),
+            on: {
+              click () {
+                router.push(`/${ route.params.locale || '' }/user/register`)
               }
             }
           }
@@ -138,11 +149,7 @@ export default defineComponent({
             link: {
               text: `${ localeInject.t('login.fgtpwd') }?`,
               click () {
-                console.log(proxy, localeInject.t('login.fgtpwd'))
-                ElMessage({
-                  type: 'success',
-                  message: localeInject.t('login.fgtpwd')
-                })
+                router.push(`/${ route.params.locale || '' }/user/forgot-password`)
               }
             },
             type: 'password',
@@ -151,6 +158,13 @@ export default defineComponent({
               class: 'text-16px i-ri:lock-password-fill'
             }),
             placeholder: localeInject.t('login.plspwd')
+          },
+          {
+            attrs: {
+              prop: 'rememberMe'
+            },
+            type: 'checkbox',
+            checkboxLabel: localeInject.t('login.rememberMe')
           }
         ]
       }
@@ -169,15 +183,18 @@ export default defineComponent({
         inputErrorPassword.value = ''
 
         setLoading(true)
-        const { error, data, msg } = await userAccountStore.login(formData)
+        const { error, msg } = await userAccountStore.login(formData)
         if (error) {
-          inputErrorEmail.value = ' '
-          inputErrorPassword.value = msg as string
+          const errorMsg = String(msg || '')
+          if (errorMsg.toLowerCase().includes('email')) {
+            inputErrorEmail.value = errorMsg
+          } else {
+            inputErrorPassword.value = errorMsg
+          }
           setLoading(false)
           return
         }
 
-        Cookie.set('token', data!.user.token)
         router
           .replace(`/${ route.params.locale || '' }`)
           .then(() => {

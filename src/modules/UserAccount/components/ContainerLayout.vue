@@ -29,7 +29,10 @@
         <el-form-item
           v-bind="getFormItemAttrs(formItem.attrs)"
         >
-          <div class="form-custom-label">
+          <div
+            v-if="formItem.label || formItem.link"
+            class="form-custom-label"
+          >
             <p>{{ formItem.label }}</p>
             <el-link
               v-if="formItem.link"
@@ -40,7 +43,15 @@
               {{ formItem.link.text }}
             </el-link>
           </div>
+          <el-checkbox
+            v-if="formItem.type === 'checkbox'"
+            v-model="formData[formItem.attrs.prop]"
+            class="form-item-checkbox"
+          >
+            {{ formItem.checkboxLabel }}
+          </el-checkbox>
           <el-input
+            v-else
             v-model="formData[formItem.attrs.prop]"
             v-bind="getInputItemAttrs(formItem)"
           >
@@ -69,6 +80,12 @@
               </div>
             </template>
           </el-input>
+          <p
+            v-if="formItem.helper"
+            class="form-item-helper"
+          >
+            {{ formItem.helper }}
+          </p>
         </el-form-item>
       </template>
       <div
@@ -154,7 +171,8 @@ export default defineComponent({
       return {
         clearable: !isPassword,
         placeholder: formItem.placeholder,
-        ...attrs
+        ...attrs,
+        ...(formItem.inputAttrs || {})
       }
     }
 
@@ -221,6 +239,16 @@ export default defineComponent({
     justify-content: space-between;
     font-size: 14px;
     font-weight: 600;
+  }
+
+  .form-item-helper {
+    margin-top: 6px;
+    font-size: 12px;
+    color: #8a8f98;
+  }
+
+  .form-item-checkbox {
+    margin-top: 4px;
   }
 
   &:deep() {

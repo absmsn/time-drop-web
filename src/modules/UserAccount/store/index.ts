@@ -3,18 +3,34 @@ import { store } from '@/store'
 
 import { sleep } from '@/utils/request'
 import {
-  getUserInfoData,
+  changePassword,
+  deactivateAccount,
+  forgotPassword,
+  getUserProfile,
   login,
   logout,
-  updateChangeLanguage
+  register,
+  resetPassword,
+  updateChangeLanguage,
+  updateProfile
 } from '@/modules/UserAccount/api'
-import { changeLocale } from '@/locales/useLocale'
 import { DEFAULT_LANG } from '@/locales/config'
+import type {
+  ChangePasswordRequest,
+  ForgotPasswordRequest,
+  LoginRequest,
+  LoginResponseData,
+  RegisterRequest,
+  ResetPasswordRequest,
+  UpdateProfileRequest,
+  UserProfile
+} from '@/modules/UserAccount/types'
+import { clearAuthTokens, setAuthTokens } from '@/utils/auth'
 
 export interface IUserAccountState {
   locale: string
   demoList: any
-  userInfo: any
+  userInfo: UserProfile | null
 }
 
 export const useUserAccountStore = defineStore('UserAccount', {
@@ -22,7 +38,7 @@ export const useUserAccountStore = defineStore('UserAccount', {
     return {
       locale: DEFAULT_LANG,
       demoList: {},
-      userInfo: {}
+      userInfo: null
     }
   },
   getters: {
@@ -47,21 +63,62 @@ export const useUserAccountStore = defineStore('UserAccount', {
     setLanguage (data) {
       this.locale = data.locale
     },
-    async login (data) {
+    async login (data: LoginRequest) {
       await sleep(100)
+      const rememberMe = Boolean(data.rememberMe)
       const res = await login(data)
-      return this.filterResponse(res, null, () => {})
+      return this.filterResponse<LoginResponseData>(res, ({ data }) => {
+        if (data) {
+          setAuthTokens(data.tokens, rememberMe)
+          this.userInfo = data.user
+          if (data.user.language) {
+            this.locale = data.user.language
+          }
+        }
+      })
+    },
+    async register (data: RegisterRequest) {
+      const res = await register(data)
+      return this.filterResponse(res)
+    },
+    async forgotPassword (data: ForgotPasswordRequest) {
+      const res = await forgotPassword(data)
+      return this.filterResponse(res)
+    },
+    async resetPassword (data: ResetPasswordRequest) {
+      const res = await resetPassword(data)
+      return this.filterResponse(res)
     },
     async logout () {
       const res = await logout()
-      return this.filterResponse(res, null, () => {})
+      return this.filterResponse(res, () => {
+        clearAuthTokens()
+        this.userInfo = null
+      })
     },
     async getUserInfo () {
-      const res = await getUserInfoData()
+      const res = await getUserProfile()
       await sleep(200)
-      return this.filterResponse(res, ({ data }) => {
-        this.userInfo = data
+      return this.filterResponse<UserProfile>(res, ({ data }) => {
+        this.userInfo = data || null
       })
+    },
+    async updateProfile (data: UpdateProfileRequest) {
+      const res = await updateProfile(data)
+      return this.filterResponse(res, () => {
+        this.userInfo = {
+          ...(this.userInfo || {}),
+          ...data
+        } as UserProfile
+      })
+    },
+    async changePassword (data: ChangePasswordRequest) {
+      const res = await changePassword(data)
+      return this.filterResponse(res)
+    },
+    async deactivateAccount () {
+      const res = await deactivateAccount()
+      return this.filterResponse(res)
     }
   }
 })

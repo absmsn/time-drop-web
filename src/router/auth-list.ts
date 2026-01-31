@@ -1,4 +1,7 @@
 export const allowlist = [
   '404',
-  'UserLogin'
+  'UserLogin',
+  'UserRegister',
+  'UserForgotPassword',
+  'UserResetPassword'
 ]

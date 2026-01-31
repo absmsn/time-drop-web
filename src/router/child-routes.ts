@@ -31,6 +31,38 @@ const childrenRoutes: Array<RouteRecordRaw> = [
         meta: {
           title: '登录'
         }
+      },
+      {
+        path: 'register',
+        name: 'UserRegister',
+        component: importModule['../modules/UserAccount/pages/register.vue'],
+        meta: {
+          title: '注册'
+        }
+      },
+      {
+        path: 'forgot-password',
+        name: 'UserForgotPassword',
+        component: importModule['../modules/UserAccount/pages/forgot-password.vue'],
+        meta: {
+          title: '找回密码'
+        }
+      },
+      {
+        path: 'reset-password',
+        name: 'UserResetPassword',
+        component: importModule['../modules/UserAccount/pages/reset-password.vue'],
+        meta: {
+          title: '重置密码'
+        }
+      },
+      {
+        path: 'setting',
+        name: 'UserSetting',
+        component: importModule['../modules/UserAccount/pages/setting.vue'],
+        meta: {
+          title: '账号设置'
+        }
       }
     ]
   },
@@ -65,6 +97,21 @@ const childrenRoutes: Array<RouteRecordRaw> = [
     redirect: {
       name: 'ProjectList'
     }
+  },
+  {
+    path: 'timeline/:projectId',
+    component: Layout,
+    name: 'Timeline',
+    children: [
+      {
+        path: '',
+        name: 'TimelineIndex',
+        component: importModule['../modules/timeline/pages/index.vue'],
+        meta: {
+          title: '时间轴'
+        }
+      }
+    ]
   },
   {
     path: 'result/:projectId',
